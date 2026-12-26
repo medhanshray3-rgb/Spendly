@@ -4,12 +4,12 @@
  * Do not edit the values by hand.
  */
 export const ANDROID_RELEASE = {
-  version: "1.0.2",
-  versionCode: 3,
-  fileName: "Spendly-1.0.2.apk",
-  downloadPath: "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.2/Spendly-1.0.2.apk",
-  sizeBytes: 117412641,
-  sha256: "2b31b2e49ee5da2263ebe74fed564833b4946e95a684c1c367c45be7d704f227",
+  version: "1.0.3",
+  versionCode: 4,
+  fileName: "Spendly-1.0.3.apk",
+  downloadPath: "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.3/Spendly-1.0.3.apk",
+  sizeBytes: 117416629,
+  sha256: "7807981c40a1d051519c1e81327c4b29dd52682f52fc121f88d8b0cea4cef7d2",
   minAndroid: "7.0",
 } as const
 
