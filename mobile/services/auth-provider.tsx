@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react"
 import type { Session, User } from "@supabase/supabase-js"
+import * as Constants from "expo-constants"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
 import { supabase, isSupabaseConfigured, supabaseProblem } from "./supabase"
@@ -281,15 +282,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw new Error(mapAuthError(error.message))
   }
 
+  function webUrl(): string {
+    const fromEnv = process.env.EXPO_PUBLIC_WEB_URL
+    const fromConfig = Constants.default.expoConfig?.extra?.webUrl as string | undefined
+    const base = (fromEnv || fromConfig || "https://spendly-liart-beta.vercel.app").trim()
+    return base.replace(/\/+$/, "")
+  }
+
   async function signInWithGoogle() {
     if (!isSupabaseConfigured) throw new Error(supabaseProblem ?? "Supabase is not configured.")
-    const redirectTo = Linking.createURL("/auth-callback")
+    // Use a page on the already-allowlisted web domain (not a custom scheme)
+    // so Supabase never falls back to the Site URL and the user is not sent
+    // to the web app's login page. The page is static HTML, so the web client
+    // does not race to consume the code before the mobile client does.
+    const base = webUrl()
+    const redirectTo = `${base}/auth-callback.html`
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo, skipBrowserRedirect: true },
     })
     if (error || !data?.url) throw new Error("Google sign-in could not start. Try again.")
-    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo)
+    const result = await WebBrowser.openAuthSessionAsync(data.url, base)
     if (result.type !== "success" || !result.url) {
       throw new Error("Google sign-in was cancelled.")
     }

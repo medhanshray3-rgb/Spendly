@@ -79,7 +79,7 @@
       "expo-sqlite"
     ],
     "extra": {
-      "webUrl": "https://spendly.example.com",
+      "webUrl": "https://spendly-liart-beta.vercel.app",
       "eas": {
         "projectId": ""
       }
