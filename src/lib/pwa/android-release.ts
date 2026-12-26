@@ -7,7 +7,7 @@ export const ANDROID_RELEASE = {
   version: "1.0.0",
   versionCode: 1,
   fileName: "Spendly-1.0.0.apk",
-  downloadPath: "https://files.catbox.moe/ky3hpg.apk",
+  downloadPath: "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.0/Spendly-1.0.0.apk",
   sizeBytes: 117405733,
   sha256: "14c97f296437a503bdada72e36e3de7622812e8dfea3abc2a933b1dae1f80e8c",
   minAndroid: "7.0",
