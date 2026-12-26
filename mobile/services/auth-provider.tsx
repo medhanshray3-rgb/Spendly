@@ -81,13 +81,21 @@ export type AuthCallbackOutcome = {
   error?: string
 }
 
-/** True only for this app's OAuth callback URL. */
+/** True only for this app's OAuth callback links. */
 export function isAuthCallbackUrl(url: string): boolean {
   try {
     const parsed = new URL(url)
-    return (
+    if (
       parsed.protocol === `${APP_AUTH_SCHEME}:` &&
       (parsed.hostname === "login-callback" || parsed.pathname === "/login-callback")
+    ) {
+      return true
+    }
+    // Older builds used this link. The website hand-back page still sends it,
+    // so accept it and keep existing installs working after an update.
+    return (
+      parsed.protocol === "spendly:" &&
+      (parsed.hostname === "auth-callback" || parsed.pathname === "/auth-callback")
     )
   } catch {
     return false
@@ -476,7 +484,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       throw new Error(
-        "Google sign-in did not finish. If you completed Google sign-in, add " +
+        "Google sign-in did not finish. If a browser tab is open, tap Open Spendly. " +
+          "Otherwise add " +
           APP_AUTH_CALLBACK_URL +
           " to Supabase → Authentication → Redirect URLs and try again."
       )

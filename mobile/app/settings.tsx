@@ -3,6 +3,7 @@ import { Alert, ScrollView, StyleSheet, Text, View } from "react-native"
 import { Button, Switch, TextInput } from "react-native-paper"
 import * as Notifications from "expo-notifications"
 import * as Haptics from "expo-haptics"
+import * as Constants from "expo-constants"
 import { useAuth } from "../services/auth-provider"
 import { useFinance } from "../services/finance-provider"
 import { Screen, SectionTitle } from "../components/ui"
@@ -15,6 +16,8 @@ import { errorText } from "../utils/errors"
 export default function SettingsScreen() {
   const { user, profile, refreshProfile } = useAuth()
   const { preferences, savePreferences, saveProfileName } = useFinance()
+  const appVersion = Constants.default.expoConfig?.version ?? "1.0.0"
+  const buildNumber = Constants.default.expoConfig?.android?.versionCode
 
   const [name, setName] = useState(profile?.full_name ?? "")
   const [savingName, setSavingName] = useState(false)
@@ -234,6 +237,11 @@ export default function SettingsScreen() {
           build gets a token from EAS; Expo Go cannot receive remote push.
         </Text>
       </View>
+
+      <Text style={styles.version}>
+        Spendly app version {appVersion}
+        {buildNumber ? ` (build ${buildNumber})` : ""}
+      </Text>
     </Screen>
   )
 }
@@ -254,4 +262,10 @@ const styles = StyleSheet.create({
   switchLabel: { color: colors.text, fontSize: 14, fontWeight: "600" },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
   pushNote: { color: colors.primaryBright, fontSize: 12, lineHeight: 18 },
+  version: {
+    color: colors.textFaint,
+    fontSize: 11,
+    textAlign: "center",
+    marginTop: spacing.xl,
+  },
 })

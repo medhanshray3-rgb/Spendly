@@ -15,7 +15,7 @@
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "db:check": "node scripts/check-supabase.mjs",
     "db:test": "node scripts/test-db.mjs",
-    "test": "node --experimental-strip-types --test src/lib/split/settlement.test.ts src/lib/offline/offline-sync.test.ts src/lib/pwa/platform.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/split/settlement.test.ts src/lib/offline/offline-sync.test.ts src/lib/pwa/platform.test.ts src/lib/auth/mobile-bridge.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

@@ -7,24 +7,21 @@
     <style>
       body { background:#050505; color:#e5e5e5; font-family:system-ui,sans-serif;
              display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
-      p { opacity:.7; font-size:14px; }
+      main { max-width: 22rem; padding: 1.5rem; text-align: center; }
+      h1 { font-size: 1.1rem; margin: 0 0 .5rem; }
+      p { opacity:.7; font-size:14px; line-height: 1.5; }
+      a { display: inline-block; margin-top: .75rem; padding: .7rem 1.4rem;
+          border-radius: 999px; background:#22C55E; color:#052E16; font-weight:700;
+          text-decoration:none; }
     </style>
   </head>
   <body>
-    <p>Finishing sign-in… You can close this window.</p>
-    <script>
-      // Hand the OAuth result back to the Spendly app via its custom scheme so
-      // the in-app browser tab closes automatically instead of staying on
-      // this page.
-      (function () {
-        try {
-          var target = "spendly://auth-callback" + window.location.search + window.location.hash;
-          window.location.replace(target);
-        } catch (e) {}
-      })();
-    </script>
-    <noscript>
-      <p><a href="spendly://auth-callback">Open Spendly</a></p>
-    </noscript>
+    <main>
+      <h1>Finishing sign-in…</h1>
+      <p>Returning to the Spendly app.</p>
+      <a id="open-app" href="spendly://auth-callback">Open Spendly</a>
+      <p>If the app does not open, tap the button above.</p>
+    </main>
+    <script src="/auth-callback.js"></script>
   </body>
 </html>

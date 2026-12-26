@@ -1,9 +1,9 @@
 {
-  "version": "1.0.1",
-  "versionCode": 2,
-  "fileName": "Spendly-1.0.1.apk",
-  "downloadPath": "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.1/Spendly-1.0.1.apk",
-  "sizeBytes": 117412245,
-  "sha256": "85e93a650b57ec760ba4fd339b50cb270dd48e8015101731be6286773906b706",
+  "version": "1.0.2",
+  "versionCode": 3,
+  "fileName": "Spendly-1.0.2.apk",
+  "downloadPath": "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.2/Spendly-1.0.2.apk",
+  "sizeBytes": 117412641,
+  "sha256": "2b31b2e49ee5da2263ebe74fed564833b4946e95a684c1c367c45be7d704f227",
   "minAndroid": "7.0"
 }
