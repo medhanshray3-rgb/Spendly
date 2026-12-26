@@ -1,16 +1,18 @@
 import { useCallback, useState } from "react"
 import { useFocusEffect, useRouter } from "expo-router"
-import { StyleSheet, Text, View } from "react-native"
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native"
 import { Button } from "react-native-paper"
+import { MaterialCommunityIcons } from "@expo/vector-icons"
 import { useAuth } from "../../services/auth-provider"
 import {
   fetchMyGroups,
   fetchPendingInvitationsForEmail,
   acceptInvitation,
+  deleteGroup,
   type GroupSummary,
   type Invitation,
 } from "../../services/split-service"
-import { loadCache, saveCache } from "../../services/cache"
+import { loadCache, removeCache, saveCache } from "../../services/cache"
 import { useOnline } from "../../hooks/use-network"
 import {
   EmptyState,
@@ -41,6 +43,7 @@ export default function SplitScreen() {
   const [fromCache, setFromCache] = useState(false)
   const [cacheAt, setCacheAt] = useState<string | null>(null)
   const [joiningId, setJoiningId] = useState<string | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const load = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -92,6 +95,33 @@ export default function SplitScreen() {
     } finally {
       setJoiningId(null)
     }
+  }
+
+  function handleDeleteGroup(group: GroupSummary) {
+    Alert.alert(
+      "Delete group?",
+      `"${group.name}" and all its expenses and settlements will be removed for everyone. This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setDeletingId(group.id)
+            try {
+              await deleteGroup(group.id)
+              setGroups((current) => current.filter((g) => g.id !== group.id))
+              await removeCache(`group:${group.id}`)
+              if (userId) await removeCache(`groups:${userId}`)
+            } catch (caught) {
+              Alert.alert("Could not delete group", errorText(caught, "Try again."))
+            } finally {
+              setDeletingId(null)
+            }
+          },
+        },
+      ]
+    )
   }
 
   async function onRefresh() {
@@ -191,14 +221,28 @@ export default function SplitScreen() {
               </View>
               <View style={styles.groupMetaRow}>
                 <Text style={styles.groupMeta}>{group.memberCount} member{group.memberCount === 1 ? "" : "s"}</Text>
-                <Button
-                  compact
-                  mode="text"
-                  textColor={colors.primaryBright}
-                  onPress={() => router.push(`/split/${group.id}`)}
-                >
-                  Open
-                </Button>
+                <View style={styles.groupActions}>
+                  <Button
+                    compact
+                    mode="text"
+                    textColor={colors.primaryBright}
+                    onPress={() => router.push(`/split/${group.id}`)}
+                  >
+                    Open
+                  </Button>
+                  {group.role === "owner" ? (
+                    <Pressable
+                      onPress={() => handleDeleteGroup(group)}
+                      disabled={deletingId === group.id}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete ${group.name}`}
+                      style={[styles.deleteButton, deletingId === group.id ? { opacity: 0.4 } : null]}
+                    >
+                      <MaterialCommunityIcons name="trash-can-outline" size={19} color={colors.danger} />
+                    </Pressable>
+                  ) : null}
+                </View>
               </View>
             </View>
           ))}
@@ -238,4 +282,6 @@ const styles = StyleSheet.create({
   groupDesc: { color: colors.textMuted, fontSize: 12, marginTop: 3, lineHeight: 17 },
   groupMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   groupMeta: { color: colors.textFaint, fontSize: 11 },
+  groupActions: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  deleteButton: { padding: 6 },
 })

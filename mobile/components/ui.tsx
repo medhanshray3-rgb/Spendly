@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { createContext, useContext, type ReactNode } from "react"
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -12,12 +12,15 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native"
-import { SafeAreaView } from "react-native-safe-area-context"
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { MaterialCommunityIcons } from "@expo/vector-icons"
 import { colors, radius, spacing } from "../constants/theme"
 import { formatMoney, type CurrencyCode } from "../../shared/utils/money"
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"]
+
+/** Total height of the bottom tab bar, including the system navigation inset. */
+export const TabBarHeightContext = createContext(0)
 
 export function Screen({
   children,
@@ -34,8 +37,19 @@ export function Screen({
   padded?: boolean
   style?: StyleProp<ViewStyle>
 }) {
+  const insets = useSafeAreaInsets()
+  const tabBarHeight = useContext(TabBarHeightContext)
+  // Tab screens sit above the tab bar. Other screens pad for the system bar.
+  const bottomPadding =
+    tabBarHeight > 0
+      ? Math.max(120, tabBarHeight + spacing.xl)
+      : 120 + Math.max(insets.bottom, 0)
   const contentStyle = [
-    padded && { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: 120 },
+    padded && {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.md,
+      paddingBottom: bottomPadding,
+    },
     style,
   ]
   if (!scroll) {

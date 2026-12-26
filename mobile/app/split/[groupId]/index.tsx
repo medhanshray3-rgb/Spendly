@@ -9,6 +9,7 @@ import {
   fetchGroupMembers,
   fetchGroupExpenses,
   fetchSettlements,
+  deleteGroup,
   deleteGroupExpense,
   type GroupExpense,
   type GroupMember,
@@ -18,7 +19,7 @@ import {
   previewGroupPdf,
   shareGroupPdf,
 } from "../../../services/pdf-service"
-import { loadCache, saveCache } from "../../../services/cache"
+import { loadCache, removeCache, saveCache } from "../../../services/cache"
 import { useOnline } from "../../../hooks/use-network"
 import {
   EmptyState,
@@ -54,6 +55,7 @@ export default function GroupScreen() {
   const [cacheAt, setCacheAt] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [pdfBusy, setPdfBusy] = useState<"preview" | "share" | null>(null)
+  const [deletingGroup, setDeletingGroup] = useState(false)
 
   const load = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -149,6 +151,35 @@ export default function GroupScreen() {
     ])
   }
 
+  function handleDeleteGroup() {
+    if (!data || !groupId) return
+    const groupName = data.group.name
+    Alert.alert(
+      "Delete group?",
+      `"${groupName}" and all its expenses and settlements will be removed for everyone. This cannot be undone.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            setDeletingGroup(true)
+            try {
+              await deleteGroup(groupId)
+              await removeCache(`group:${groupId}`)
+              if (user?.id) await removeCache(`groups:${user.id}`)
+              router.replace("/(tabs)/split" as never)
+            } catch (caught) {
+              Alert.alert("Could not delete group", errorText(caught, "Try again."))
+            } finally {
+              setDeletingGroup(false)
+            }
+          },
+        },
+      ]
+    )
+  }
+
   async function handlePdf(kind: "preview" | "share") {
     if (!groupId) return
     setPdfBusy(kind)
@@ -197,6 +228,7 @@ export default function GroupScreen() {
 
   const { group, members, expenses, settlements } = data
   const pendingSettlements = settlements.filter((s) => s.status === "pending")
+  const isOwner = members.find((m) => m.userId === user?.id)?.role === "owner"
 
   return (
     <>
@@ -364,6 +396,28 @@ export default function GroupScreen() {
             </Button>
           </View>
         </View>
+
+        {isOwner ? (
+          <>
+            <SectionTitle title="Danger zone" />
+            <View style={styles.card}>
+              <Text style={styles.hint}>
+                Deleting this group removes its expenses and settlements for all members. This cannot be undone.
+              </Text>
+              <Button
+                mode="outlined"
+                textColor={colors.danger}
+                icon="trash-can-outline"
+                loading={deletingGroup}
+                disabled={deletingGroup}
+                style={[styles.fullButton, { borderColor: colors.danger, marginTop: 0 }]}
+                onPress={handleDeleteGroup}
+              >
+                Delete group
+              </Button>
+            </View>
+          </>
+        ) : null}
       </Screen>
     </>
   )
