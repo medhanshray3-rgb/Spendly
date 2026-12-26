@@ -1,10 +1,9 @@
 import { useEffect } from "react"
 import { Stack, useRouter } from "expo-router"
-import * as Linking from "expo-linking"
 import { StatusBar } from "expo-status-bar"
 import { PaperProvider } from "react-native-paper"
 import { SafeAreaProvider } from "react-native-safe-area-context"
-import { AuthProvider, completeAuthFromUrl } from "../services/auth-provider"
+import { AuthProvider } from "../services/auth-provider"
 import { FinanceProvider } from "../services/finance-provider"
 import { listenForPushResponses } from "../services/push-service"
 import { colors, paperTheme } from "../constants/theme"
@@ -20,16 +19,10 @@ export default function RootLayout() {
   const router = useRouter()
 
   useEffect(() => {
-    const linkSub = Linking.addEventListener("url", ({ url }) => {
-      if (url.includes("code=") || url.includes("access_token=")) {
-        void completeAuthFromUrl(url)
-      }
-    })
     const stopPush = listenForPushResponses((url) => {
       router.push(url as never)
     })
     return () => {
-      linkSub.remove()
       stopPush()
     }
   }, [router])
@@ -51,6 +44,7 @@ export default function RootLayout() {
               <Stack.Screen name="(auth)" />
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="auth-callback" />
+              <Stack.Screen name="login-callback" />
               <Stack.Screen
                 name="transactions/new"
                 options={{

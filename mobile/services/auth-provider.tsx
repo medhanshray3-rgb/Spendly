@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react"
 import type { Session, User } from "@supabase/supabase-js"
+import { Platform } from "react-native"
 import * as Constants from "expo-constants"
 import * as Linking from "expo-linking"
 import * as WebBrowser from "expo-web-browser"
@@ -70,14 +71,52 @@ export function mapAuthError(message?: string): string {
   return "Something went wrong. Try again."
 }
 
+/** Custom URL that opens Spendly after Google sign-in on the app. */
+export const APP_AUTH_SCHEME = "com.spendly.app"
+export const APP_AUTH_CALLBACK_URL = `${APP_AUTH_SCHEME}://login-callback`
+
+export type AuthCallbackOutcome = {
+  ok: boolean
+  cancelled?: boolean
+  error?: string
+}
+
+/** True only for this app's OAuth callback URL. */
+export function isAuthCallbackUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url)
+    return (
+      parsed.protocol === `${APP_AUTH_SCHEME}:` &&
+      (parsed.hostname === "login-callback" || parsed.pathname === "/login-callback")
+    )
+  } catch {
+    return false
+  }
+}
+
+const exchangeCache = new Map<string, Promise<boolean>>()
+
+/** Exchange a PKCE code once, even if Android delivers the URL twice. */
+function exchangeCodeOnce(code: string): Promise<boolean> {
+  const cached = exchangeCache.get(code)
+  if (cached) return cached
+  const run = supabase.auth
+    .exchangeCodeForSession(code)
+    .then(({ error }) => !error)
+    .catch(() => false)
+  exchangeCache.set(code, run)
+  if (exchangeCache.size > 10) {
+    const oldest = exchangeCache.keys().next().value
+    if (typeof oldest === "string") exchangeCache.delete(oldest)
+  }
+  return run
+}
+
 /** Read a session from a deep link (OAuth code or recovery tokens). */
 export async function completeAuthFromUrl(url: string): Promise<boolean> {
   try {
     const code = new URL(url).searchParams.get("code")
-    if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code)
-      return !error
-    }
+    if (code) return await exchangeCodeOnce(code)
     const hash = url.includes("#") ? url.slice(url.indexOf("#") + 1) : ""
     if (hash) {
       const params = new URLSearchParams(hash)
@@ -95,6 +134,90 @@ export async function completeAuthFromUrl(url: string): Promise<boolean> {
     // Invalid link: treat as no session.
   }
   return false
+}
+
+function callbackError(url: string): AuthCallbackOutcome | null {
+  const parsed = new URL(url)
+  const hash = new URLSearchParams(parsed.hash.replace(/^#/, ""))
+  const read = (key: string) => parsed.searchParams.get(key) ?? hash.get(key)
+  const error = read("error") ?? read("error_code")
+  if (!error) return null
+  const description = (read("error_description") ?? "").toLowerCase()
+  if (
+    error === "access_denied" ||
+    description.includes("cancel") ||
+    description.includes("denied")
+  ) {
+    return { ok: false, cancelled: true, error: "Google sign-in was cancelled." }
+  }
+  return { ok: false, error: "Google sign-in could not finish. Try again." }
+}
+
+let pendingCallback: ((outcome: AuthCallbackOutcome) => void) | null = null
+
+function finishPendingCallback(outcome: AuthCallbackOutcome) {
+  const resolve = pendingCallback
+  pendingCallback = null
+  resolve?.(outcome)
+}
+
+const callbackCache = new Map<string, Promise<AuthCallbackOutcome>>()
+
+/**
+ * Validate this app's OAuth callback URL, exchange the code for a session,
+ * and tell a waiting signInWithGoogle call when it finishes. Repeat
+ * deliveries of the same link reuse the first result.
+ */
+export async function handleAuthCallbackUrl(url: string): Promise<AuthCallbackOutcome> {
+  if (!isAuthCallbackUrl(url)) {
+    return { ok: false, error: "Google sign-in could not finish. Try again." }
+  }
+
+  try {
+    const failed = callbackError(url)
+    if (failed) {
+      finishPendingCallback(failed)
+      return failed
+    }
+  } catch {
+    // An unreadable URL fails at the exchange step below.
+  }
+
+  let code = ""
+  try {
+    code = new URL(url).searchParams.get("code") ?? ""
+  } catch {
+    // An unreadable URL fails at the exchange step below.
+  }
+
+  const key = code || url
+  let run = callbackCache.get(key)
+  if (!run) {
+    run = (async (): Promise<AuthCallbackOutcome> => {
+      const ok = await completeAuthFromUrl(url)
+      return ok
+        ? { ok: true }
+        : { ok: false, error: "Google sign-in could not finish. Try again." }
+    })()
+    callbackCache.set(key, run)
+    if (callbackCache.size > 10) {
+      const oldest = callbackCache.keys().next().value
+      if (typeof oldest === "string") callbackCache.delete(oldest)
+    }
+  }
+  const outcome = await run
+  finishPendingCallback(outcome)
+  return outcome
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms)
+    void promise.then((value) => {
+      clearTimeout(timer)
+      resolve(value)
+    })
+  })
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -128,12 +251,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })
 
-    // Handle session tokens that open the app from a deep link.
-    const urlSub = Linking.addEventListener("url", ({ url }) => {
-      if (url.includes("code=") || url.includes("access_token=")) {
+    // Handle the Google sign-in callback on cold start and while running.
+    // Other app links (email confirm, password reset) keep the old path.
+    const processUrl = (url: string | null) => {
+      if (!url) return
+      if (isAuthCallbackUrl(url)) {
+        void handleAuthCallbackUrl(url)
+      } else if (url.includes("code=") || url.includes("access_token=")) {
         void completeAuthFromUrl(url)
       }
-    })
+    }
+    const urlSub = Linking.addEventListener("url", ({ url }) => processUrl(url))
+    void Linking.getInitialURL()
+      .then(processUrl)
+      .catch(() => {})
 
     return () => {
       active = false
@@ -291,33 +422,67 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function signInWithGoogle() {
     if (!isSupabaseConfigured) throw new Error(supabaseProblem ?? "Supabase is not configured.")
-    // Use a page on the already-allowlisted web domain (not a custom scheme)
-    // so Supabase never falls back to the Site URL and the user is not sent
-    // to the web app's login page. The page is static HTML, so the web client
-    // does not race to consume the code before the mobile client does.
+
+    // The Android and iOS app returns through its own deep link, so Google
+    // sign-in reopens Spendly and not a web page. The web build keeps the
+    // existing website callback page.
+    const nativeApp = Platform.OS !== "web"
     const base = webUrl()
-    const redirectTo = `${base}/auth-callback.html`
-    // The in-app browser watches for the app's custom scheme, which the
-    // callback page redirects to. Watching the HTTPS URL does not close the
-    // tab reliably on Android.
-    const appRedirect = Linking.createURL("/auth-callback")
+    const redirectTo = nativeApp ? APP_AUTH_CALLBACK_URL : `${base}/auth-callback.html`
+
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo, skipBrowserRedirect: true },
     })
-    if (error || !data?.url) throw new Error("Google sign-in could not start. Try again.")
-    const result = await WebBrowser.openAuthSessionAsync(data.url, appRedirect)
-    if (result.type !== "success" || !result.url) {
-      throw new Error(
-        "Google sign-in could not finish. Open Supabase → Authentication → URL Configuration and add " +
-          base +
-          "/** and " +
-          base +
-          "/auth-callback.html to Redirect URLs, then try again."
-      )
+    if (error || !data?.url) {
+      throw new Error("Google sign-in could not start. Check your internet connection and try again.")
     }
-    const ok = await completeAuthFromUrl(result.url)
-    if (!ok) throw new Error("Google sign-in could not finish. Try again.")
+
+    if (!nativeApp) {
+      window.location.assign(data.url)
+      return
+    }
+
+    let settle: ((outcome: AuthCallbackOutcome) => void) | null = null
+    const callback = new Promise<AuthCallbackOutcome>((resolve) => {
+      settle = resolve
+      pendingCallback = resolve
+    })
+
+    try {
+      const result = await WebBrowser.openAuthSessionAsync(
+        data.url,
+        APP_AUTH_CALLBACK_URL
+      ).catch(() => null)
+
+      if (!result) {
+        throw new Error("Google sign-in could not open the browser. Try again.")
+      }
+      if (result.type === "success" && result.url) {
+        await handleAuthCallbackUrl(result.url)
+      }
+      if (result.type === "cancel") {
+        throw new Error("Google sign-in was cancelled.")
+      }
+
+      // Android can report the browser as dismissed when the deep link brings
+      // the app back, before the URL event arrives. Wait briefly for it.
+      const outcome = await withTimeout(callback, 2500)
+      if (outcome) {
+        if (!outcome.ok) {
+          throw new Error(outcome.error ?? "Google sign-in could not finish. Try again.")
+        }
+        return
+      }
+
+      throw new Error(
+        "Google sign-in did not finish. If you completed Google sign-in, add " +
+          APP_AUTH_CALLBACK_URL +
+          " to Supabase → Authentication → Redirect URLs and try again."
+      )
+    } finally {
+      if (settle && pendingCallback === settle) pendingCallback = null
+    }
   }
 
   const value = useMemo<AuthContextValue>(

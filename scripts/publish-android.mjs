@@ -60,7 +60,8 @@ const sha256 = createHash("sha256").update(readFileSync(dest)).digest("hex")
 const minAndroid = "7.0"
 
 const downloadPath =
-  process.env.ANDROID_DOWNLOAD_URL || "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.0/Spendly-1.0.0.apk"
+  process.env.ANDROID_DOWNLOAD_URL ||
+  `https://github.com/medhanshray3-rgb/Spendly/releases/download/v${version}/${fileName}`
 
 const release = {
   version,
