@@ -302,7 +302,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       options: { redirectTo, skipBrowserRedirect: true },
     })
     if (error || !data?.url) throw new Error("Google sign-in could not start. Try again.")
-    const result = await WebBrowser.openAuthSessionAsync(data.url, base)
+    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo)
     if (result.type !== "success" || !result.url) {
       throw new Error("Google sign-in was cancelled.")
     }

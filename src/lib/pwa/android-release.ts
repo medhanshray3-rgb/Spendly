@@ -9,7 +9,7 @@ export const ANDROID_RELEASE = {
   fileName: "Spendly-1.0.0.apk",
   downloadPath: "https://github.com/medhanshray3-rgb/Spendly/releases/download/v1.0.0/Spendly-1.0.0.apk",
   sizeBytes: 117406053,
-  sha256: "06eeed24e58cd34125c6c40557808d836f6987de387ca42e59c93058c2662465",
+  sha256: "20bacaebcf17fdeaa196af4d09d0ba8b9977b211de5a57a3f9df95b41460b09d",
   minAndroid: "7.0",
 } as const
 
