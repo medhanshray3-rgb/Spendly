@@ -1,0 +1,9 @@
+# Never upload local secrets or build output to Vercel.
+.env
+.env.*
+!.env.example
+node_modules
+dist
+freebuff-sites-build
+.freebuff
+*.log

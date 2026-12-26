@@ -1,0 +1,91 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# Environment files: keep keys local. Commit .env.example only.
+.env
+.env.*
+!.env.example
+
+# Vercel local link
+.vercel
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+/freebuff-sites-build/
+
+# Tauri / Rust build output
+/src-tauri/target
+/src-tauri/gen
+
+# Android generated build folders (root and mobile)
+/android/
+/android/.gradle/
+/android/app/build/
+/android/build/
+/mobile/android/
+/mobile/android/.gradle/
+/mobile/android/app/build/
+/mobile/android/build/
+/mobile/ios/
+
+# Expo
+.expo/
+/mobile/.expo/
+
+# Signing credentials and keystores
+*.keystore
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+/credentials
+/mobile/credentials/
+
+# Archives and binaries
+*.zip
+*.tar
+*.tar.gz
+*.7z
+*.rar
+*.apk
+*.aab
+*.ipa
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.orig
+*.cache
+
+# OS
+Thumbs.db

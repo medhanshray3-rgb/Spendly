@@ -1,0 +1,6 @@
+# Settings for the 64-bit GNU (MinGW) Windows target.
+# They are used only when building for x86_64-pc-windows-gnu and do not
+# change MSVC builds. The GNU target needs this linker flag to avoid
+# exporting every symbol from the app binary.
+[target.x86_64-pc-windows-gnu]
+rustflags = ["-C", "link-args=-Wl,--exclude-all-symbols"]
