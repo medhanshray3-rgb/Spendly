@@ -12,5 +12,19 @@
   </head>
   <body>
     <p>Finishing sign-in… You can close this window.</p>
+    <script>
+      // Hand the OAuth result back to the Spendly app via its custom scheme so
+      // the in-app browser tab closes automatically instead of staying on
+      // this page.
+      (function () {
+        try {
+          var target = "spendly://auth-callback" + window.location.search + window.location.hash;
+          window.location.replace(target);
+        } catch (e) {}
+      })();
+    </script>
+    <noscript>
+      <p><a href="spendly://auth-callback">Open Spendly</a></p>
+    </noscript>
   </body>
 </html>

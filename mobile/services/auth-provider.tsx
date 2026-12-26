@@ -297,12 +297,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // does not race to consume the code before the mobile client does.
     const base = webUrl()
     const redirectTo = `${base}/auth-callback.html`
+    // The in-app browser watches for the app's custom scheme, which the
+    // callback page redirects to. Watching the HTTPS URL does not close the
+    // tab reliably on Android.
+    const appRedirect = Linking.createURL("/auth-callback")
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo, skipBrowserRedirect: true },
     })
     if (error || !data?.url) throw new Error("Google sign-in could not start. Try again.")
-    const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo)
+    const result = await WebBrowser.openAuthSessionAsync(data.url, appRedirect)
     if (result.type !== "success" || !result.url) {
       throw new Error("Google sign-in was cancelled.")
     }
